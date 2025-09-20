@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoteForge - AI-Powered Study Notes</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/framer-motion@10.16.16/dist/framer-motion.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .glass-card-dark {
+            background: rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .animate-float {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        .animate-pulse-slow {
+            animation: pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        .hover-lift:hover {
+            transform: translateY(-5px);
+            transition: transform 0.3s ease;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .modal {
+            display: none;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
+    <!-- Header -->
+    <header class="sticky top-0 z-40 w-full border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div class="container flex h-16 items-center justify-between px-4 mx-auto">
+            <!-- Logo -->
+            <div class="flex items-center space-x-2">
+                <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 text-white font-bold text-sm">
+                    N
+                </div>
+                <span class="font-bold text-xl gradient-text">
+                    NoteForge
+                </span>
+            </div>
+
+            <!-- Search Bar - Desktop -->
+            <div class="hidden flex-1 max-w-md mx-8 sm:block">
+                <div class="relative">
+                    <svg class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    <input
+                        placeholder="Search notes, flashcards..."
+                        class="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    />
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex items-center space-x-2">
+                <!-- Command Palette Trigger -->
+                <button class="hidden sm:flex items-center justify-center w-10 h-10 rounded-md hover:bg-gray-100 transition-colors" onclick="toggleCommandPalette()">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                </button>
+
+                <!-- Theme Toggle -->
+                <button class="hidden sm:flex items-center justify-center w-10 h-10 rounded-md hover:bg-gray-100 transition-colors" onclick="toggleTheme()">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                </button>
+
+                <!-- Settings -->
+                <button class="hidden sm:flex items-center justify-center w-10 h-10 rounded-md hover:bg-gray-100 transition-colors" onclick="openSettings()">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                </button>
+
+                <!-- Mobile Menu Toggle -->
+                <button class="sm:hidden items-center justify-center w-10 h-10 rounded-md hover:bg-gray-100 transition-colors" onclick="toggleMobileMenu()">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Hero Section -->
+        <section class="text-center py-16 md:py-24">
+            <div class="max-w-4xl mx-auto">
+                <h1 class="text-4xl md:text-6xl font-bold mb-6">
+                    Transform Learning with
+                    <span class="gradient-text"> AI-Powered Notes</span>
+                </h1>
+                
+                <p class="text-xl md:text-2xl text-gray-600 mb-8 max-w-3xl mx-auto">
+                    Convert YouTube videos and PDFs into comprehensive study materials, 
+                    flashcards, and concept maps in seconds.
+                </p>
+
+                <div class="flex flex-col sm:flex-row gap-4 justify-center mb-12">
+                    <button 
+                        onclick="openSourcePicker()"
+                        class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-8 rounded-lg text-lg transition-colors"
+                    >
+                        Get Started Free
+                        <svg class="inline-block ml-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                        </svg>
+                    </button>
+                    
+                    <button class="border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold py-3 px-8 rounded-lg text-lg transition-colors">
+                        Learn More
+                    </button>
+                </div>
+
+                <!-- Stats -->
+                <div class="flex flex-wrap justify-center gap-8 mb-16">
+                    <div class="flex items-center gap-2 text-gray-600">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span class="font-semibold text-gray-900">10x</span>
+                        <span>Faster Note Taking</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-gray-600">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                        </svg>
+                        <span class="font-semibold text-gray-900">50K+</span>
+                        <span>Students Helped</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-gray-600">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        </svg>
+                        <span class="font-semibold text-gray-900">95%</span>
+                        <span>Retention Rate</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Features Section -->
+        <section class="py-16">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl md:text-4xl font-bold mb-4">
+                    Everything You Need to Study Smarter
+                </h2>
+                <p class="text-xl text-gray-600 max-w-2xl mx-auto">
+                    Powerful features designed to enhance your learning experience and boost retention.
+                </p>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="glass-card rounded-lg p-6 shadow-lg hover-lift transition-all duration-300">
+                    <div class="flex items-center gap-3 mb-2">
+                        <div class="p-2 rounded-lg bg-blue-100 text-blue-600 text-2xl">
+                            ✨
+                        </div>
+                        <h3 class="text-lg font-semibold">AI-Powered Generation</h3>
+                    </div>
+                    <p class="text-gray-600">
+                        Transform any content into structured, comprehensive study materials with advanced AI.
+                    </p>
+                </div>
+
+                <div class="glass-card rounded-lg p-6 shadow-lg hover-lift transition-all duration-300">
+                    <div class="flex items-center gap-3 mb-2">
+                        <div class="p-2 rounded-lg bg-blue-100 text-blue-600 text-2xl">
+                            📚
+                        </div>
+                        <h3 class="text-lg font-semibold">Multiple Formats</h3>
+                    </div>
+                    <p class="text-gray-600">
+                        Choose from Cornell notes, bullet points, outlines, or Q&A formats to match your learning style.
+                    </p>
+                </div>
+
+                <div class="glass-card rounded-lg p-6 shadow-lg hover-lift transition-all duration-300">
+                    <div class="flex items-center gap-3 mb-2">
+                        <div class="p-2 rounded-lg bg-blue-100 text-blue-600 text-2xl">
+                            🧠
+                        </div>
+                        <h3 class="text-lg font-semibold">Smart Flashcards</h3>
+                    </div>
+                    <p class="text-gray-600">
+                        Automatically generate flashcards with spaced repetition for optimal retention.
+                    </p>
+                </div>
+
+                <div class="glass-card rounded-lg p-6 shadow-lg hover-lift transition-all duration-300">
+                    <div class="flex items-center gap-3 mb-2">
+                        <div class="p-2 rounded-lg bg-blue-100 text-blue-600 text-2xl">
+                            🎯
+                        </div>
+                        <h3 class="text-lg font-semibold">Concept Mapping</h3>
+                    </div>
+                    <p class="text-gray-600">
+                        Visualize relationships between ideas with interactive concept maps.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Workspace Demo -->
+        <section class="py-16">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl md:text-4xl font-bold mb-4">
+                    See NoteForge in Action
+                </h2>
+                <p class="text-xl text-gray-600 max-w-2xl mx-auto">
+                    Experience the full workspace with notes, flashcards, and concept mapping.
+                </p>
+            </div>
+
+            <!-- Workspace Tabs -->
+            <div class="max-w-6xl mx-auto">
+                <div class="flex space-x-1 bg-gray-100 p-1 rounded-lg mb-6">
+                    <button onclick="switchTab('notes')" class="tab-button flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors bg-white text-gray-900 shadow-sm">
+                        Notes Studio
+                    </button>
+                    <button onclick="switchTab('flashcards')" class="tab-button flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors text-gray-600 hover:text-gray-900">
+                        Flashcards
+                    </button>
+                    <button onclick="switchTab('concept-map')" class="tab-button flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors text-gray-600 hover:text-gray-900">
+                        Concept Map
+                    </button>
+                    <button onclick="switchTab('insights')" class="tab-button flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors text-gray-600 hover:text-gray-900">
+                        Insights
+                    </button>
+                </div>
+
+                <!-- Notes Studio Tab -->
+                <div id="notes-tab" class="tab-content active">
+                    <div class="grid lg:grid-cols-3 gap-6">
+                        <!-- Sidebar -->
+                        <div class="lg:col-span-1">
+                            <div class="glass-card rounded-lg p-4 mb-4">
+                                <h3 class="font-semibold mb-3">Source</h3>
+                                <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                                    <svg class="h-6 w-6 text-red-500" fill="currentColor" viewBox="0 0 24 24">
+                                        <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                                    </svg>
+                                    <div>
+                                        <p class="font-medium text-sm">Introduction to Machine Learning</p>
+                                        <p class="text-xs text-gray-500">YouTube • 45:30</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="glass-card rounded-lg p-4 mb-4">
+                                <h3 class="font-semibold mb-3">Note Format</h3>
+                                <select class="w-full p-2 border border-gray-200 rounded-md text-sm">
+                                    <option>Bulleted Notes</option>
+                                    <option>Cornell Notes</option>
+                                    <option>Outline</option>
+                                    <option>Q&A Format</option>
+                                </select>
+                            </div>
+
+                            <div class="glass-card rounded-lg p-4">
+                                <h3 class="font-semibold mb-3">AI Prompt</h3>
+                                <textarea 
+                                    placeholder="Refine the notes to focus on..."
+                                    class="w-full p-2 border border-gray-200 rounded-md text-sm h-20 resize-none"
+                                ></textarea>
+                                <button class="w-full mt-2 bg-blue-600 text-white py-2 px-4 rounded-md text-sm font-medium hover:bg-blue-700 transition-colors">
+                                    Generate/Update Notes
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Main Content -->
+                        <div class="lg:col-span-2">
+                            <div class="glass-card rounded-lg p-6">
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="text-lg font-semibold">Notes Studio</h3>
+                                    <div class="flex gap-2">
+                                        <button class="px-3 py-1 bg-gray-100 text-gray-700 rounded-md text-sm hover:bg-gray-200 transition-colors">
+                                            Regenerate
+                                        </button>
+                                        <button class="px-3 py-1 bg-blue-600 text-white rounded-md text-sm hover:bg-blue-700 transition-colors">
+                                            Export
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="prose max-w-none">
+                                    <h2>Introduction to Machine Learning</h2>
+                                    <ul>
+                                        <li><strong>Definition:</strong> Machine learning is a subset of artificial intelligence that enables computers to learn and make decisions from data without being explicitly programmed.</li>
+                                        <li><strong>Key Concepts:</strong>
+                                            <ul>
+                                                <li>Supervised Learning: Learning with labeled examples</li>
+                                                <li>Unsupervised Learning: Finding patterns in unlabeled data</li>
+                                                <li>Reinforcement Learning: Learning through trial and error</li>
+                                            </ul>
+                                        </li>
+                                        <li><strong>Applications:</strong>
+                                            <ul>
+                                                <li>Image recognition and computer vision</li>
+                                                <li>Natural language processing</li>
+                                                <li>Recommendation systems</li>
+                                                <li>Predictive analytics</li>
+                                            </ul>
+                                        </li>
+                                        <li><strong>Common Algorithms:</strong>
+                                            <ul>
+                                                <li>Linear Regression</li>
+                                                <li>Decision Trees</li>
+                                                <li>Neural Networks</li>
+                                                <li>Support Vector Machines</li>
+                                            </ul>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Flashcards Tab -->
+                <div id="flashcards-tab" class="tab-content">
+                    <div class="glass-card rounded-lg p-6">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="text-lg font-semibold">Flashcards</h3>
+                            <div class="flex gap-2">
+                                <button class="px-3 py-1 bg-gray-100 text-gray-700 rounded-md text-sm hover:bg-gray-200 transition-colors">
+                                    Generate from Notes
+                                </button>
+                                <button class="px-3 py-1 bg-blue-600 text-white rounded-md text-sm hover:bg-blue-700 transition-colors">
+                                    + New Card
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <div class="flashcard bg-white border border-gray-200 rounded-lg p-4 h-32 cursor-pointer hover:shadow-md transition-shadow" onclick="flipCard(this)">
+                                <div class="front">
+                                    <p class="font-medium">What is Machine Learning?</p>
+                                </div>
+                                <div class="back hidden">
+                                    <p>A subset of AI that enables computers to learn from data without explicit programming.</p>
+                                </div>
+                            </div>
+
+                            <div class="flashcard bg-white border border-gray-200 rounded-lg p-4 h-32 cursor-pointer hover:shadow-md transition-shadow" onclick="flipCard(this)">
+                                <div class="front">
+                                    <p class="font-medium">What are the three types of ML?</p>
+                                </div>
+                                <div class="back hidden">
+                                    <p>Supervised, Unsupervised, and Reinforcement Learning</p>
+                                </div>
+                            </div>
+
+                            <div class="flashcard bg-white border border-gray-200 rounded-lg p-4 h-32 cursor-pointer hover:shadow-md transition-shadow" onclick="flipCard(this)">
+                                <div class="front">
+                                    <p class="font-medium">What is supervised learning?</p>
+                                </div>
+                                <div class="back hidden">
+                                    <p>Learning with labeled examples to make predictions on new data.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Concept Map Tab -->
+                <div id="concept-map-tab" class="tab-content">
+                    <div class="glass-card rounded-lg p-6">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="text-lg font-semibold">Concept Map</h3>
+                            <div class="flex gap-2">
+                                <button class="px-3 py-1 bg-gray-100 text-gray-700 rounded-md text-sm hover:bg-gray-200 transition-colors">
+                                    Sync from Notes
+                                </button>
+                                <button class="px-3 py-1 bg-blue-600 text-white rounded-md text-sm hover:bg-blue-700 transition-colors">
+                                    Export
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="h-96 bg-gray-50 rounded-lg flex items-center justify-center">
+                            <div class="text-center">
+                                <svg class="h-16 w-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path>
+                                </svg>
+                                <p class="text-gray-500">Interactive concept map will be generated from your notes</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Insights Tab -->
+                <div id="insights-tab" class="tab-content">
+                    <div class="glass-card rounded-lg p-6">
+                        <h3 class="text-lg font-semibold mb-6">Study Insights</h3>
+                        
+                        <div class="grid md:grid-cols-2 gap-6">
+                            <div class="bg-white rounded-lg p-4 border border-gray-200">
+                                <h4 class="font-medium mb-3">Study Progress</h4>
+                                <div class="space-y-3">
+                                    <div class="flex justify-between">
+                                        <span class="text-sm text-gray-600">Time Spent</span>
+                                        <span class="text-sm font-medium">2h 30m</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-sm text-gray-600">Notes Created</span>
+                                        <span class="text-sm font-medium">24</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-sm text-gray-600">Flashcards</span>
+                                        <span class="text-sm font-medium">18</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-white rounded-lg p-4 border border-gray-200">
+                                <h4 class="font-medium mb-3">Study Suggestions</h4>
+                                <div class="space-y-2">
+                                    <div class="text-sm text-gray-600">
+                                        • Review neural networks concepts
+                                    </div>
+                                    <div class="text-sm text-gray-600">
+                                        • Practice with decision trees
+                                    </div>
+                                    <div class="text-sm text-gray-600">
+                                        • Study reinforcement learning examples
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA Section -->
+        <section class="py-16 text-center">
+            <div class="max-w-2xl mx-auto glass-card rounded-lg p-8">
+                <h2 class="text-3xl font-bold mb-4">
+                    Ready to Transform Your Learning?
+                </h2>
+                <p class="text-lg text-gray-600 mb-6">
+                    Join thousands of students who are already studying smarter with NoteForge.
+                </p>
+                <button 
+                    onclick="openSourcePicker()"
+                    class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-8 rounded-lg text-lg transition-colors"
+                >
+                    Start Creating Notes
+                    <svg class="inline-block ml-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                    </svg>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Source Picker Modal -->
+    <div id="source-picker-modal" class="modal fixed inset-0 z-50 bg-black/50 backdrop-blur-sm items-center justify-center p-4">
+        <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-2xl font-bold">Create New Project</h2>
+                    <button onclick="closeSourcePicker()" class="text-gray-500 hover:text-gray-700">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                
+                <p class="text-gray-600 mb-6">
+                    Choose your source material to get started with AI-powered note generation.
+                </p>
+
+                <div class="space-y-4">
+                    <!-- YouTube Option -->
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <h3 class="font-semibold mb-2 flex items-center gap-2">
+                            <svg class="h-5 w-5 text-red-500" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                            </svg>
+                            YouTube Video
+                        </h3>
+                        <input
+                            type="url"
+                            placeholder="https://www.youtube.com/watch?v=..."
+                            class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        />
+                        <button class="mt-3 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg">
+                            Create Project
+                        </button>
+                    </div>
+
+                    <!-- PDF Option -->
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <h3 class="font-semibold mb-2 flex items-center gap-2">
+                            <svg class="h-5 w-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                            </svg>
+                            PDF Document
+                        </h3>
+                        <div class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
+                            <div class="text-4xl mb-2">📁</div>
+                            <p class="text-gray-600">Drag and drop a PDF file here</p>
+                            <p class="text-sm text-gray-500 mt-1">or click to browse</p>
+                        </div>
+                        <button class="mt-3 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">
+                            Create Project
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Command Palette Modal -->
+    <div id="command-palette-modal" class="modal fixed inset-0 z-50 bg-black/50 backdrop-blur-sm items-center justify-center p-4">
+        <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[80vh] overflow-y-auto">
+            <div class="p-4 border-b">
+                <div class="relative">
+                    <svg class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    <input
+                        placeholder="Type a command or search..."
+                        class="w-full pl-10 pr-4 py-3 border-0 focus:ring-0 text-lg"
+                    />
+                </div>
+            </div>
+            <div class="p-2">
+                <div class="space-y-1">
+                    <div class="px-3 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider">Project</div>
+                    <div class="px-3 py-2 hover:bg-gray-100 rounded cursor-pointer">New Project</div>
+                    <div class="px-3 py-2 hover:bg-gray-100 rounded cursor-pointer">Import YouTube Video</div>
+                    <div class="px-3 py-2 hover:bg-gray-100 rounded cursor-pointer">Import PDF Document</div>
+                    
+                    <div class="px-3 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider mt-4">Content</div>
+                    <div class="px-3 py-2 hover:bg-gray-100 rounded cursor-pointer">Generate Notes</div>
+                    <div class="px-3 py-2 hover:bg-gray-100 rounded cursor-pointer">Regenerate Content</div>
+                    <div class="px-3 py-2 hover:bg-gray-100 rounded cursor-pointer">Convert to Flashcards</div>
+                    
+                    <div class="px-3 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider mt-4">Settings</div>
+                    <div class="px-3 py-2 hover:bg-gray-100 rounded cursor-pointer">Toggle Theme</div>
+                    <div class="px-3 py-2 hover:bg-gray-100 rounded cursor-pointer">Settings</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tab switching functionality
+        function switchTab(tabName) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Remove active class from all buttons
+            document.querySelectorAll('.tab-button').forEach(button => {
+                button.classList.remove('bg-white', 'text-gray-900', 'shadow-sm');
+                button.classList.add('text-gray-600');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName + '-tab').classList.add('active');
+            
+            // Add active class to clicked button
+            event.target.classList.add('bg-white', 'text-gray-900', 'shadow-sm');
+            event.target.classList.remove('text-gray-600');
+        }
+
+        // Flashcard flip functionality
+        function flipCard(card) {
+            const front = card.querySelector('.front');
+            const back = card.querySelector('.back');
+            
+            if (front.classList.contains('hidden')) {
+                front.classList.remove('hidden');
+                back.classList.add('hidden');
+            } else {
+                front.classList.add('hidden');
+                back.classList.remove('hidden');
+            }
+        }
+
+        // Modal functionality
+        function openSourcePicker() {
+            document.getElementById('source-picker-modal').classList.add('active');
+        }
+
+        function closeSourcePicker() {
+            document.getElementById('source-picker-modal').classList.remove('active');
+        }
+
+        function toggleCommandPalette() {
+            const modal = document.getElementById('command-palette-modal');
+            modal.classList.toggle('active');
+        }
+
+        function toggleTheme() {
+            // Simple theme toggle demo
+            document.body.classList.toggle('dark');
+        }
+
+        function openSettings() {
+            alert('Settings page would open here');
+        }
+
+        function toggleMobileMenu() {
+            alert('Mobile menu would toggle here');
+        }
+
+        // Close modals when clicking outside
+        document.addEventListener('click', function(event) {
+            const sourceModal = document.getElementById('source-picker-modal');
+            const commandModal = document.getElementById('command-palette-modal');
+            
+            if (event.target === sourceModal) {
+                closeSourcePicker();
+            }
+            
+            if (event.target === commandModal) {
+                toggleCommandPalette();
+            }
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(event) {
+            if ((event.metaKey || event.ctrlKey) && event.key === 'k') {
+                event.preventDefault();
+                toggleCommandPalette();
+            }
+            
+            if (event.key === 'Escape') {
+                closeSourcePicker();
+                document.getElementById('command-palette-modal').classList.remove('active');
+            }
+        });
+    </script>
+</body>
+</html>
